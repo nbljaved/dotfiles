@@ -7,15 +7,12 @@
 
 [
   pkgs.android-tools
-  pkgs.backrest
   pkgs.claude-code
   pkgs.gh
   pkgs.pnpm
   pkgs.rage
-  pkgs.rclone
   pkgs.restic
   pkgs.scrcpy
-  pkgs.sunshine
   pkgs.tinymist
   pkgs.uv
 ]

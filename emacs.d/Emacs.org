@@ -1430,6 +1430,41 @@ Trimming only happens when saving.
 (put 'narrow-to-region 'disabled nil)
 #+end_src
 
+#+begin_src emacs-lisp
+(defun nbl/xah-copy-file-path (&optional DirPathOnlyQ)
+  "Copy current buffer file path or dired path.
+Result is full path.
+If `universal-argument' is called first, copy only the dir path.
+
+If in dired, copy the current or marked files.
+
+If a buffer is not file and not dired, copy value of `default-directory'.
+
+URL `http://xahlee.info/emacs/emacs/emacs_copy_file_path.html'
+Created: 2018-06-18
+Version: 2021-09-30"
+  (interactive "P")
+  (let ((xfpath
+         (if (eq major-mode 'dired-mode)
+             (progn
+               (let ((xresult (mapconcat #'identity
+                                         (dired-get-marked-files) "\n")))
+                 (if (equal (length xresult) 0)
+                     (progn default-directory )
+                   (progn xresult))))
+           (if buffer-file-name
+               buffer-file-name
+             (expand-file-name default-directory)))))
+    (kill-new
+     (if DirPathOnlyQ
+         (progn
+           (message "Directory copied: %s" (file-name-directory xfpath))
+           (file-name-directory xfpath))
+       (progn
+         (message "File path copied: %s" xfpath)
+         xfpath )))))
+#+end_src
+
 *** General
 https://github.com/noctuid/general.el#about
 
@@ -3576,52 +3611,6 @@ or to enter 0 to bail"
 Turn off string elision
 #+begin_src elisp :lexical no :tangle ~/.slynkrc
 (setf (cdr (assoc 'slynk:*string-elision-length* slynk:*slynk-pprint-bindings*)) nil)
-#+end_src
-
-***** COMMENT mind-style
-
-#+begin_src emacs-lisp :lexical no
-(defun nbl-mind-style () (interactive)
-       (sly-define-common-lisp-style "mind"
-         "Style used in Mind sources. "
-         (:inherit "sbcl")
-         (:eval
-          (whitespace-mode 1))
-         (:variables
-          (whitespace-style (tabs trailing))
-          (indent-tabs-mode nil)
-          (comment-fill-column nil)
-          (fill-column 78))
-         (:indentation
-          (with-iter-canonical-slot            (as with-input-from-string))
-          (if-let            (as if))
-          (aif            (as if))
-          (when-let            (as when))
-          (awhen            (as when))
-          (def!constant            (as defconstant)))))
-
-(add-hook 'sly-mode-hook #'(lambda ()
-                             (nbl-mind-style)
-                             (setq sly-common-lisp-style-default 'mind)))
-;; (require 'sly-cl-indent)
-;; (eval-after-load "sly-cl-indent"
-;;   `(sly-define-common-lisp-style "mind"
-;;      "Style used in Mind sources. "
-;;      (:inherit "sbcl")
-;;      (:eval
-;;       (whitespace-mode 1))
-;;      (:variables
-;;       (whitespace-style (tabs trailing))
-;;       (indent-tabs-mode nil)
-;;       (comment-fill-column nil)
-;;       (fill-column 78))
-;;      (:indentation
-;;       (with-iter-canonical-slot            (as with-input-from-string))
-;;       (if-let            (as if))
-;;       (aif            (as if))
-;;       (when-let            (as when))
-;;       (awhen            (as when))
-;;       (def!constant            (as defconstant)))))
 #+end_src
 
 ***** sly-repl-ansi-color
