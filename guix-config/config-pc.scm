@@ -31,7 +31,9 @@
  (srfi srfi-1)
  (guix inferior)
  (guix channels)
+ (nbl packages incus)
  (nbl packages tailscale)
+ (nbl services incus)
  (nbl services tailscale))
 
 (use-package-modules
@@ -117,6 +119,7 @@
                                         "adbusers" ;adb (scrcpy) to an Android phone over USB
                                         "input"
                                         "cgroup" ;Adding the account to the "cgroup" group makes it possible to run podman commands.
+                                        "incus-admin" ;use incusd (made by incus-service-type) without sudo
                                         ;; "docker"
                                         )))
                %base-user-accounts))
@@ -135,7 +138,8 @@
                          podman
                          podman-compose
                          ;;
-                         incus
+                         incus-7        ; same build as incusd below
+                         skopeo         ; for incus and incusd: OCI images
                          rsync
                          ;;
                          emacs
@@ -188,6 +192,14 @@
                            (list (subid-range (name "nabeel"))))
                           (subuids
                            (list (subid-range (name "nabeel"))))))
+                ;; Guix has no Incus service, so this one (from
+                ;; modules/nbl/services) runs incusd, with incus-7 and
+                ;; qemu-11: Guix's Incus (6.15) can't start containers
+                ;; or exec into VMs here, and VMs run images from the
+                ;; internet, so they get QEMU 11.x's CVE fixes.  After a
+                ;; reconfigure, `sudo herd restart incusd' switches to a
+                ;; new incusd without stopping instances.
+                (service incus-service-type)
                 ;; (service docker-service-type)
                 ;; Have to manually add containerd service to use in docker.
                 ;; https://lists.nongnu.org/archive/html/guix-patches/2024-06/msg00177.html
@@ -262,11 +274,11 @@
 
  ;; Specify a mapped device for the encrypted root partition.
  ;; The UUID is that returned by 'cryptsetup luksUUID'
-(mapped-devices
- (list (mapped-device
-        (source (uuid "3a148436-3828-49a4-a5d0-af62c3925a40"))
-        (target "cryptroot")
-        (type luks-device-mapping))))
+ (mapped-devices
+  (list (mapped-device
+         (source (uuid "3a148436-3828-49a4-a5d0-af62c3925a40"))
+         (target "cryptroot")
+         (type luks-device-mapping))))
 
  ;; The list of file systems that get "mounted".  The unique
  ;; file system identifiers there ("UUIDs") can be obtained

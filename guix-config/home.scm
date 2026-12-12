@@ -150,6 +150,7 @@
         "telegram-desktop"
         "tmux"
         "trash-cli"
+        "tree-sitter-typst"
         "typst"
         "udiskie"
         "units"
@@ -169,7 +170,12 @@
         "zoxide"))
 
 ;; Guix System puts the pc's other packages in its system profile.
-(define pc-packages '())
+;; "qemu@11" is the variant in modules/nbl/packages/qemu.scm: Guix's own
+;; QEMU is 10.2.1.
+(define pc-packages
+  (list
+   ;; "qemu@11"
+   ))
 
 ;; On Guix System these were system packages in config-thinkpad.scm; on
 ;; Debian they must come from here.  The rest of config-thinkpad.scm's

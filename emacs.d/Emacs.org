@@ -48,6 +48,7 @@ Install =emacs-use-package= from Guix
 #+end_src
 
 ** elpaca
+https://github.com/progfolio/elpaca
 To install Elpaca, add the following elisp to your init.el.
 It must come before any calls to other Elpaca functions/macros.
 This will clone Elpaca into your user-emacs-directory under the elpaca
@@ -641,7 +642,9 @@ Keeps code indented . (always)
          (Info-mode . olivetti-mode)
          (nov-mode . olivetti-mode))
   :config
-  (setq-default olivetti-body-width 90))
+  (if (string-equal (system-name) "pc")
+      (setq-default olivetti-body-width 112)
+    (setq-default olivetti-body-width 90)))
 
 (defun my-nov-font-setup ()
   (face-remap-add-relative 'variable-pitch :family "Alegreya"
@@ -649,7 +652,6 @@ Keeps code indented . (always)
 (add-hook 'nov-mode-hook 'my-nov-font-setup)
 #+end_src
 
-    
 *** Eyebrowse
  
 #+begin_src emacs-lisp
@@ -676,7 +678,7 @@ Keeps code indented . (always)
 *** popper
 https://github.com/karthink/popper
 
-Emacs minor-mode to summon and dismiss buffers easily.
+Emacs minor-mode to summon and dismiss (or hide) buffers easily.
 
 #+begin_src emacs-lisp
 (use-package popper
@@ -687,6 +689,7 @@ Emacs minor-mode to summon and dismiss buffers easily.
   :init
   (setq popper-reference-buffers
         '("\\*Messages\\*"
+          "\\*Warnings\\*"
           "Output\\*$"
           "\\*Async Shell Command\\*"
           help-mode
@@ -4797,6 +4800,11 @@ An Emacs library that allows Org mode to evaluate code blocks using a Jupyter ke
         ;; org links
         org-link-keep-stored-after-insertion t
         help-at-pt-display-when-idle t)
+  ;; Org's ~verbatim~ / =code= fontification removes `invisible' from its span,
+  ;; so markup inside a link's hidden target (e.g. ::*The ~Lock~ API) leaks out
+  ;; as "Lockthe Lock API". Re-hide link targets after emphasis has run.
+  (add-hook 'org-mode-hook
+            (lambda () (font-lock-add-keywords nil '((org-activate-links)) 'append)))
   (help-at-pt-set-timer)
   ;; download images if their link is provided in org link form
   (setq org-display-remote-inline-images 'download)
@@ -4920,7 +4928,7 @@ https://github.com/uben0/tree-sitter-typst
 #+end_src
 
 
-**** tinymist
+**** COMMENT tinymist
 https://github.com/Myriad-Dreamin/tinymist/tree/main/editors/emacs
 
 - Preview :: To preview
@@ -5308,80 +5316,85 @@ preview) and adds Denote notes as a source to =consult-buffer=.
 *** org-superstar and font settings
 
 #+begin_src emacs-lisp
-  (use-package org-superstar
-    :after org
-    :hook (org-mode . org-superstar-mode)
-    :config
-    (setq org-superstar-remove-leading-stars t))
+(use-package org-superstar
+  :after org
+  :hook (org-mode . org-superstar-mode)
+  :config
+  (setq org-superstar-remove-leading-stars t)
+  ;; With remove-leading-stars, superstar sets `global-disable-point-adjustment'
+  ;; to t locally, so C-f/M-f crawl through hidden link targets (and hidden
+  ;; heading stars) one invisible char at a time. Undo it.
+  (add-hook 'org-superstar-mode-hook
+            (lambda () (kill-local-variable 'global-disable-point-adjustment))))
 
 
-  ;; Replace list hyphen with dot
-  ;; (font-lock-add-keywords 'org-mode
-  ;;                         '(("^ *\\([-]\\) "
-  ;;                             (0 (prog1 () (compose-region (match-beginning 1) (match-end 1) "•"))))))
+;; Replace list hyphen with dot
+;; (font-lock-add-keywords 'org-mode
+;;                         '(("^ *\\([-]\\) "
+;;                             (0 (prog1 () (compose-region (match-beginning 1) (match-end 1) "•"))))))
 
-  ;; Increase the size of various headings
-  (ignore-errors
-    (set-face-attribute 'org-document-title nil :font "Fira Code" :weight 'bold :height 1.3)
-    (dolist (face '((org-level-1 . 1.4)
-                    (org-level-2 . 1.3)
-                    (org-level-3 . 1.25)
-                    (org-level-4 . 1.2)
-                    (org-level-5 . 1.1)
-                    (org-level-6 . 1.1)
-                    (org-level-7 . 1.1)
-                    (org-level-8 . 1.1)))
-      (set-face-attribute (car face) nil :font "Fira Code" :weight 'medium :height (cdr face))))
+;; Increase the size of various headings
+(ignore-errors
+  (set-face-attribute 'org-document-title nil :font "Fira Code" :weight 'bold :height 1.3)
+  (dolist (face '((org-level-1 . 1.4)
+                  (org-level-2 . 1.3)
+                  (org-level-3 . 1.25)
+                  (org-level-4 . 1.2)
+                  (org-level-5 . 1.1)
+                  (org-level-6 . 1.1)
+                  (org-level-7 . 1.1)
+                  (org-level-8 . 1.1)))
+    (set-face-attribute (car face) nil :font "Fira Code" :weight 'medium :height (cdr face))))
 
 
-  ;; (let* ((variable-tuple
-  ;; 	  (cond ((x-list-fonts "ETBembo")         '(:font "ETBembo"))
-  ;; 		((x-list-fonts "Source Sans Pro") '(:font "Source Sans Pro"))
-  ;; 		((x-list-fonts "Lucida Grande")   '(:font "Lucida Grande"))
-  ;; 		((x-list-fonts "Verdana")         '(:font "Verdana"))
-  ;; 		((x-family-fonts "Sans Serif")    '(:family "Sans Serif"))
-  ;; 		(nil (warn "Cannot find a Sans Serif Font.  Install Source Sans Pro."))))
-  ;; 	 (base-font-color     (face-foreground 'default nil 'default))
-  ;; 	 (headline           `(:inherit default :weight bold :foreground ,base-font-color)))
+;; (let* ((variable-tuple
+;; 	  (cond ((x-list-fonts "ETBembo")         '(:font "ETBembo"))
+;; 		((x-list-fonts "Source Sans Pro") '(:font "Source Sans Pro"))
+;; 		((x-list-fonts "Lucida Grande")   '(:font "Lucida Grande"))
+;; 		((x-list-fonts "Verdana")         '(:font "Verdana"))
+;; 		((x-family-fonts "Sans Serif")    '(:family "Sans Serif"))
+;; 		(nil (warn "Cannot find a Sans Serif Font.  Install Source Sans Pro."))))
+;; 	 (base-font-color     (face-foreground 'default nil 'default))
+;; 	 (headline           `(:inherit default :weight bold :foreground ,base-font-color)))
 
-  ;;     (custom-theme-set-faces
-  ;;      'user
-  ;;      `(org-level-8 ((t (,@headline ,@variable-tuple))))
-  ;;      `(org-level-7 ((t (,@headline ,@variable-tuple))))
-  ;;      `(org-level-6 ((t (,@headline ,@variable-tuple))))
-  ;;      `(org-level-5 ((t (,@headline ,@variable-tuple))))
-  ;;      `(org-level-4 ((t (,@headline ,@variable-tuple :height 1.1))))
-  ;;      `(org-level-3 ((t (,@headline ,@variable-tuple :height 1.25))))
-  ;;      `(org-level-2 ((t (,@headline ,@variable-tuple :height 1.5))))
-  ;;      `(org-level-1 ((t (,@headline ,@variable-tuple :height 1.75))))
-  ;;      `(org-document-title ((t (,@headline ,@variable-tuple :height 2.0 :underline nil))))))
+;;     (custom-theme-set-faces
+;;      'user
+;;      `(org-level-8 ((t (,@headline ,@variable-tuple))))
+;;      `(org-level-7 ((t (,@headline ,@variable-tuple))))
+;;      `(org-level-6 ((t (,@headline ,@variable-tuple))))
+;;      `(org-level-5 ((t (,@headline ,@variable-tuple))))
+;;      `(org-level-4 ((t (,@headline ,@variable-tuple :height 1.1))))
+;;      `(org-level-3 ((t (,@headline ,@variable-tuple :height 1.25))))
+;;      `(org-level-2 ((t (,@headline ,@variable-tuple :height 1.5))))
+;;      `(org-level-1 ((t (,@headline ,@variable-tuple :height 1.75))))
+;;      `(org-document-title ((t (,@headline ,@variable-tuple :height 2.0 :underline nil))))))
 
-  ;; Make sure org-indent face is available
-  ;; (require 'org-indent)
+;; Make sure org-indent face is available
+;; (require 'org-indent)
 
-  ;; ;; Ensure that anything that should be fixed-pitch in Org files appears that way
-  ;; (set-face-attribute 'org-block nil :foreground nil :inherit 'fixed-pitch)
-  ;; (set-face-attribute 'org-table nil  :inherit 'fixed-pitch)
-  ;;   (set-face-attribute 'org-formula nil  :inherit 'fixed-pitch)
-  ;;   (set-face-attribute 'org-code nil   :inherit '(shadow fixed-pitch))
-  ;; (set-face-attribute 'org-indent nil :inherit '(org-hide fixed-pitch))
-  ;; (set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch))
-  ;;   (set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch))
-  ;; (set-face-attribute 'org-meta-line nil :inherit '(font-lock-comment-face fixed-pitch))
-  ;; (set-face-attribute 'org-checkbox nil :inherit 'fixed-pitch)
+;; ;; Ensure that anything that should be fixed-pitch in Org files appears that way
+;; (set-face-attribute 'org-block nil :foreground nil :inherit 'fixed-pitch)
+;; (set-face-attribute 'org-table nil  :inherit 'fixed-pitch)
+;;   (set-face-attribute 'org-formula nil  :inherit 'fixed-pitch)
+;;   (set-face-attribute 'org-code nil   :inherit '(shadow fixed-pitch))
+;; (set-face-attribute 'org-indent nil :inherit '(org-hide fixed-pitch))
+;; (set-face-attribute 'org-verbatim nil :inherit '(shadow fixed-pitch))
+;;   (set-face-attribute 'org-special-keyword nil :inherit '(font-lock-comment-face fixed-pitch))
+;; (set-face-attribute 'org-meta-line nil :inherit '(font-lock-comment-face fixed-pitch))
+;; (set-face-attribute 'org-checkbox nil :inherit 'fixed-pitch)
 
-  ;; ;; Get rid of the background on column views
-  ;;   (set-face-attribute 'org-column nil :background nil)
-  ;;   (set-face-attribute 'org-column-title nil :background nil)
+;; ;; Get rid of the background on column views
+;;   (set-face-attribute 'org-column nil :background nil)
+;;   (set-face-attribute 'org-column-title nil :background nil)
 
-  ;; todo: Others to consider
-  ;; '(org-document-info-keyword ((t (:inherit (shadow fixed-pitch)))))
-  ;; '(org-meta-line ((t (:inherit (font-lock-comment-face fixed-pitch)))))
-  ;; '(org-property-value ((t (:inherit fixed-pitch))) t)
-  ;; '(org-special-keyword ((t (:inherit (font-lock-comment-face fixed-pitch)))))
-  ;; '(org-table ((t (:inherit fixed-pitch :foreground "#83a598"))))
-  ;; '(org-tag ((t (:inherit (shadow fixed-pitch) :weight bold :height 0.8))))
-  ;; '(org-verbatim ((t (:inherit (shadow fixed-pitch))))))
+;; todo: Others to consider
+;; '(org-document-info-keyword ((t (:inherit (shadow fixed-pitch)))))
+;; '(org-meta-line ((t (:inherit (font-lock-comment-face fixed-pitch)))))
+;; '(org-property-value ((t (:inherit fixed-pitch))) t)
+;; '(org-special-keyword ((t (:inherit (font-lock-comment-face fixed-pitch)))))
+;; '(org-table ((t (:inherit fixed-pitch :foreground "#83a598"))))
+;; '(org-tag ((t (:inherit (shadow fixed-pitch) :weight bold :height 0.8))))
+;; '(org-verbatim ((t (:inherit (shadow fixed-pitch))))))
 
 #+end_src
 
