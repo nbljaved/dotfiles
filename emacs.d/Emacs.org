@@ -753,7 +753,6 @@ You can use =M-x nerd-icons-install-fonts= to install =Symbols Nerd Fonts Mono= 
 #+end_src
 
 ** transparency
-
 *** After version 29.4
 **** If Emacs from Guix isn't respecting alpha-background
 

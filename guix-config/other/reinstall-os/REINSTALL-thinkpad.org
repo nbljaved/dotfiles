@@ -204,7 +204,6 @@ guix pull && hash -r
 make -C ~/dotfiles/guix-config apply-guix-home
 fc-cache -f
 #+end_src
-- =nbl-emacs= has no substitute, so it builds here and takes a long time.
 - Debian's =~/.bashrc= is moved to =~/<number>-guix-home-legacy-configs-backup/=. Delete that folder once you've looked.
 - Log out, then log back in on tty1. =.bash_profile= runs =startx=, which reads =~/.xinitrc= and starts StumpWM. Test the locker with =loginctl lock-session= and by closing the lid.
 - Check that the DPI in =stumpwm.d/Xresources.thinkpad= suits the panel: =xdpyinfo | grep -B1 dimensions=.

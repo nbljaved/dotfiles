@@ -21,7 +21,7 @@
              (guix gexp)
              (ice-9 match))
 
-;; Both hosts.  Specifications, as for `guix install'; "nbl-emacs" and
+;; Both hosts.  Specifications, as for `guix install';
 ;; "lilypractice" come from modules/nbl, hence `-L modules'.
 (define common-packages
   (list "acpi"
@@ -55,6 +55,7 @@
         "duckdb"
         "dunst"
         "editline"
+        "emacs"
         "emacs-beancount"
         "emacs-eat"
         "emacs-emms"
@@ -113,7 +114,6 @@
         "moreutils"
         "mpv"
         "nautilus"
-        "nbl-emacs"
         "ncdu"
         "neofetch"
         "netcat"
