@@ -3028,7 +3028,21 @@ https://karthinks.com/software/simple-folding-with-hideshow/
   :bind (:map hs-minor-mode-map
               ("C-<tab>" . hs-cycle)
               ("C-S-<tab>" . hs-global-cycle)
-              ("C-<iso-lefttab>" . hs-global-cycle)))
+              ("C-<iso-lefttab>" . hs-global-cycle))
+  :custom
+  (hs-show-indicators t)
+  (hs-indicator-type 'fringe)
+  (hs-display-lines-hidden t)
+  :config
+  ;; modus-themes blanks `hs-ellipsis' (its spec is `(( ))'), so the
+  ;; "N lines..." label renders like ordinary code.  A `custom-set-faces'
+  ;; spec lives in the `user' theme, which outranks modus (and survives
+  ;; `modus-themes-toggle'), so restore Emacs 31's default look here.
+  ;; Note: `:custom-face' would NOT work, it only sets the defface spec.
+  (custom-set-faces
+   '(hs-ellipsis ((t :height 0.9
+                     :box (:line-width -1)
+                     :inherit (shadow default))))))
 
 
 #+end_src
