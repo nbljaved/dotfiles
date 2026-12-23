@@ -1156,11 +1156,12 @@ https://github.com/minad/consult
 (use-package consult
   :ensure t
   :bind (;; A recursive grep
-         ("M-s M-g" . consult-grep)
+         ("M-s M-g" . consult-ripgrep)
          ;; Search for files names recursively
          ("M-s M-f" . consult-find)
          ;; Search through the outline (headings) of the file
          ("M-s M-o" . consult-outline)
+         ("M-g M-g" . consult-goto-line)
          ;; Search the current buffer
          ;; ("C-s" . consult-line)
          ;; Switch to another buffer, or bookmarked file, or recently

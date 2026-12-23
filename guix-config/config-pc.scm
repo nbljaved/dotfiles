@@ -33,6 +33,7 @@
  (guix channels)
  (nbl packages incus)
  (nbl packages tailscale)
+ (nbl services e1000e)
  (nbl services incus)
  (nbl services tailscale))
 
@@ -233,6 +234,12 @@
                 ;; without root.
                 (udev-rules-service 'android android-udev-rules
                                     #:groups '("adbusers"))
+                ;; The onboard ethernet loses its link every few days, at
+                ;; night, and only a driver reload brings it back: turn
+                ;; off its K1 power saving.  See
+                ;; modules/nbl/services/e1000e.scm, which also lists the
+                ;; commands to check it and to recover.
+                (service e1000e-disable-k1-service-type)
                 ;; Load v4l2loopback at boot; its options are in
                 ;; kernel-arguments.
                 (service kernel-module-loader-service-type
