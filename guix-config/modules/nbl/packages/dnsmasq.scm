@@ -10,17 +10,20 @@
 ;; version UNKNOWN".  incusd reads the version from that line and refuses
 ;; to create a managed bridge when it can't parse it.  Drop this once Guix's
 ;; dnsmasq prints a real version.
-;; Hidden: it has Guix's name and version, so specs would be ambiguous.
+;;
+;; package/inherit, so that a security fix Guix ships as a graft gets the
+;; same change.
 (define-public dnsmasq/version
-  (hidden-package
-   (package
-     (inherit dnsmasq)
-     (arguments
-      (substitute-keyword-arguments (package-arguments dnsmasq)
-        ((#:phases phases #~%standard-phases)
-         #~(modify-phases #$phases
-             (add-after 'unpack 'set-version
-               (lambda _
-                 (call-with-output-file "VERSION"
-                   (lambda (port)
-                     (display #$(package-version dnsmasq) port))))))))))))
+  (package/inherit dnsmasq
+    (arguments
+     (substitute-keyword-arguments (package-arguments dnsmasq)
+       ((#:phases phases #~%standard-phases)
+        #~(modify-phases #$phases
+            (add-after 'unpack 'set-version
+              (lambda _
+                (call-with-output-file "VERSION"
+                  (lambda (port)
+                    (display #$(package-version dnsmasq) port)))))))))
+    ;; It has Guix's name and version, so specs would be ambiguous.
+    (properties `((hidden? . #t)
+                  ,@(package-properties dnsmasq)))))

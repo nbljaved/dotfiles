@@ -188,18 +188,28 @@
                 ;; (service dhcpcd-service-type)
                 (service iptables-service-type)
                 (service rootless-podman-service-type
+                         ;; With a fixed start, because files in Podman's
+                         ;; storage have these IDs.  Guix empties /etc/subgid
+                         ;; on every reconfigure and boot, and then picks a
+                         ;; range without a start anew, after root's.
                          (rootless-podman-configuration
                           (subgids
-                           (list (subid-range (name "nabeel"))))
+                           (list (subid-range (name "nabeel")
+                                              (start 165536)
+                                              (count 65536))))
                           (subuids
-                           (list (subid-range (name "nabeel"))))))
+                           (list (subid-range (name "nabeel")
+                                              (start 165536)
+                                              (count 65536))))))
                 ;; Guix has no Incus service, so this one (from
                 ;; modules/nbl/services) runs incusd, with incus-7 and
                 ;; qemu-11: Guix's Incus (6.15) can't start containers
                 ;; or exec into VMs here, and VMs run images from the
                 ;; internet, so they get QEMU 11.x's CVE fixes.  After a
                 ;; reconfigure, `sudo herd restart incusd' switches to a
-                ;; new incusd without stopping instances.
+                ;; new incusd without stopping instances.  A running VM
+                ;; keeps its old QEMU until `incus restart NAME'; a reboot
+                ;; from inside it may not be enough.
                 (service incus-service-type)
                 ;; (service docker-service-type)
                 ;; Have to manually add containerd service to use in docker.
