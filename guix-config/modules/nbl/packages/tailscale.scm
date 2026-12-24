@@ -14,10 +14,26 @@
   #:use-module (gnu)
   #:use-module (gnu packages linux)) ; for iptables
 
-(define go-package go-1.27)
-(define tailscale-version "1.104.5")
-(define tailscale-go-git-ref-hash "0wwr54km7hri7aa67rickjqlp47yv8h93ds61i2x9h7rxq2jkbka")
-(define tailscale-go-fetch-vendor-hash "19w2fnygfx171wlyccg18z1dfqgmzm6sb0h6x3dwyzd1n8vi7z9j")
+;; Tailscale's go.mod asks for Go 1.27.4 or later, and Guix has 1.27.3.  Go
+;; back to go-1.27 once Guix's is new enough.
+(define go-1.27.5
+  (package
+    (inherit go-1.27)
+    (version "1.27.5")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/golang/go")
+             (commit (string-append "go" version))))
+       (file-name (git-file-name "go" version))
+       (sha256
+        (base32 "07gdd29zzn5haqwpa4l6vi40snx83gpgs1v9v7f2mvdsfhr101ng"))))))
+
+(define go-package go-1.27.5)
+(define tailscale-version "1.106.6")
+(define tailscale-go-git-ref-hash "1n02026qnw3v0rsych7iqs2i4i9swg9hn31ibwhy9ji6qi6jyp7l")
+(define tailscale-go-fetch-vendor-hash "0xpdjcmwyyspa31vvcpbhpz778f595mh2ygc8vafk1qiy0c1cynd")
 
 (define-record-type* <go-git-reference>
   go-git-reference make-go-git-reference
@@ -114,13 +130,32 @@
     (source tailscale-source)
     (build-system go-build-system)
     (arguments
-     `(#:import-path "tailscale.com/cmd/tailscale"
-       #:unpack-path "tailscale.com"
-       #:install-source? #f
-       #:phases
-       (modify-phases %standard-phases
-         (delete 'check))
-       #:go ,go-package))
+     (list
+      #:go go-package
+      #:import-path "tailscale.com/cmd/tailscale"
+      #:unpack-path "tailscale.com"
+      #:install-source? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; Build in Go module mode, with the dependencies in vendor/.
+          ;; go-build-system uses GOPATH mode, where Go ignores go.mod and
+          ;; falls back to the GODEBUG defaults of Go 1.20.  Check with
+          ;; `go version -m BINARY', which should show no DefaultGODEBUG.
+          (replace 'build
+            (lambda* (#:key import-path #:allow-other-keys)
+              (unsetenv "GO111MODULE")
+              (with-directory-excursion "src/tailscale.com"
+                ;; As upstream's build_dist.sh.  Without the version, the
+                ;; programs call themselves "VERSION-ERR-BuildInfo".
+                (invoke "go" "install" "-v" "-trimpath"
+                        (string-append
+                         "-ldflags=-s -w"
+                         " -X tailscale.com/version.longStamp="
+                         #$tailscale-version
+                         " -X tailscale.com/version.shortStamp="
+                         #$tailscale-version)
+                        import-path))))
+          (delete 'check))))
     (home-page "https://tailscale.com")
     (synopsis "Tailscale client")
     (description "Tailscale client")
@@ -132,20 +167,7 @@
     (name "tailscaled")
     (arguments
      (substitute-keyword-arguments (package-arguments tailscale)
-       ((#:import-path _ #f)
-        "tailscale.com/cmd/tailscaled")
-       ((#:phases phases #~%standard-phases)
-        #~(modify-phases #$phases
-            (replace 'build
-              (lambda _
-                (unsetenv "GO111MODULE")
-                (chdir "./src/tailscale.com")
-                (invoke "go" "build" "-o" "tailscaled"
-                        "tailscale.com/cmd/tailscaled")
-                (chdir "../..")))
-            (replace 'install
-              (lambda _
-                (install-file "src/tailscale.com/tailscaled"
-                              (string-append #$output "/bin"))))))))
+       ((#:import-path _)
+        "tailscale.com/cmd/tailscaled")))
     (synopsis "Tailscale daemon")
     (description "Tailscale daemon")))
